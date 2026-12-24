@@ -36,6 +36,7 @@ require '../../main.inc.php';
 require_once DOL_DOCUMENT_ROOT.'/core/lib/report.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/lib/date.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/lib/accounting.lib.php';
+require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/accountancy/class/accountingjournal.class.php';
 require_once DOL_DOCUMENT_ROOT.'/accountancy/class/accountingaccount.class.php';
 require_once DOL_DOCUMENT_ROOT.'/accountancy/class/bookkeeping.class.php';
@@ -61,10 +62,7 @@ if ($in_bookkeeping == '') {
 }
 $search_type_movement = GETPOST('search_type_movement', 'aZ09');
 if ($search_type_movement == '') {
-	$search_type_movement = getDolGlobalString('ACCOUNTING_INVENTORY_MODE', 'all');
-	if ($search_type_movement == 'none' || $search_type_movement == '') {
-		$search_type_movement = 'all';
-	}
+	$search_type_movement = 'all';
 }
 
 $now = dol_now();
@@ -131,30 +129,43 @@ if (!GETPOSTISSET('date_startmonth') && (empty($date_start) || empty($date_end))
 	$date_end = dol_get_last_day((int) $pastmonthyear, (int) $pastmonth, false);
 }
 
+// AWP of the entity (column pmp of llx_product_perentity) is maintained only when MultiCompany per-entity AWP is enabled
+$pmpperentity = (getDolGlobalString('MULTICOMPANY_PRODUCT_SHARING_ENABLED') && getDolGlobalString('MULTICOMPANY_PMP_PER_ENTITY_ENABLED'));
+
 $sql = "SELECT m.rowid as mid, m.datem, m.value as qty, m.price, m.type_mouvement, m.label as movement_label,";
 $sql .= " m.inventorycode, m.fk_origin, m.origintype,";
 $sql .= " p.rowid as pid, p.ref as product_ref, p.label as product_label, p.pmp, p.cost_price,";
-if (!getDolGlobalString('MAIN_PRODUCT_PERENTITY_SHARED')) {
-	$sql .= " p.accountancy_code_buy, p.accountancy_code_buy_intra, p.accountancy_code_buy_export, p.accountancy_code_stock, p.accountancy_code_cogs, p.accountancy_code_sell,";
-} else {
-	$sql .= " ppe.pmp as ppe_pmp, ppe.cost_price as ppe_cost_price,";
-	$sql .= " ppe.accountancy_code_buy, ppe.accountancy_code_buy_intra, ppe.accountancy_code_buy_export, ppe.accountancy_code_stock, ppe.accountancy_code_cogs, ppe.accountancy_code_sell,";
+if ($pmpperentity) {
+	$sql .= " ppe.pmp as ppe_pmp,";
 }
-$sql .= " e.rowid as warehouse_id, e.ref as warehouse_ref, e.lieu as warehouse_lieu";
+if (!getDolGlobalString('MAIN_PRODUCT_PERENTITY_SHARED')) {
+	$sql .= " p.accountancy_code_buy, p.accountancy_code_buy_intra, p.accountancy_code_buy_export, p.accountancy_code_cogs, p.accountancy_code_cogs_intra, p.accountancy_code_cogs_export, p.accountancy_code_sell,";
+} else {
+	$sql .= " ppe.accountancy_code_buy, ppe.accountancy_code_buy_intra, ppe.accountancy_code_buy_export, ppe.accountancy_code_cogs, ppe.accountancy_code_cogs_intra, ppe.accountancy_code_cogs_export, ppe.accountancy_code_sell,";
+}
+$sql .= " e.rowid as warehouse_id, e.ref as warehouse_ref, e.lieu as warehouse_lieu,";
+$sql .= " co.code as thirdparty_country_code";
 $parameters = array();
 $reshook = $hookmanager->executeHooks('printFieldListSelect', $parameters);
 $sql .= $hookmanager->resPrint;
 $sql .= " FROM ".$db->prefix()."stock_mouvement as m";
 $sql .= " JOIN ".$db->prefix()."product as p ON p.rowid = m.fk_product";
 $sql .= " JOIN ".$db->prefix()."entrepot as e ON e.rowid = m.fk_entrepot";
-if (getDolGlobalString('MAIN_PRODUCT_PERENTITY_SHARED')) {
+if (getDolGlobalString('MAIN_PRODUCT_PERENTITY_SHARED') || $pmpperentity) {
 	$sql .= " LEFT JOIN ".$db->prefix()."product_perentity as ppe ON ppe.fk_product = p.rowid AND ppe.entity = ".((int) $conf->entity);
 }
+$sql .= " LEFT JOIN ".$db->prefix()."expedition as exp ON (m.origintype = 'shipping' AND m.fk_origin = exp.rowid)";
+$sql .= " LEFT JOIN ".$db->prefix()."facture as fac ON (m.origintype = 'facture' AND m.fk_origin = fac.rowid)";
+$sql .= " LEFT JOIN ".$db->prefix()."commande as cmd ON (m.origintype = 'commande' AND m.fk_origin = cmd.rowid)";
+$sql .= " LEFT JOIN ".$db->prefix()."societe as soc ON soc.rowid = COALESCE(exp.fk_soc, fac.fk_soc, cmd.fk_soc)";
+$sql .= " LEFT JOIN ".$db->prefix()."c_country as co ON co.rowid = soc.fk_pays";
 $parameters = array();
 $reshook = $hookmanager->executeHooks('printFieldListFrom', $parameters);
 $sql .= $hookmanager->resPrint;
 $sql .= " WHERE m.value <> 0";
 $sql .= " AND e.entity IN (".getEntity('stock', 0).")";
+// Exclude purchase receptions: supplier invoices already debit the purchase/inventory account in Purchases Journal
+$sql .= " AND NOT (m.value > 0 AND m.origintype IN ('reception', 'order_supplier', 'invoice_supplier'))";
 if ($date_start && $date_end) {
 	$sql .= " AND m.datem >= '".$db->idate($date_start)."' AND m.datem <= '".$db->idate($date_end)."'";
 }
@@ -186,10 +197,6 @@ if ($result) {
 	$num = $db->num_rows($result);
 
 	// Default accounts fallback
-	$default_account_stock = getDolGlobalString('ACCOUNTING_PRODUCT_STOCK_ACCOUNT');
-	if (empty($default_account_stock) || $default_account_stock == '-1') {
-		$default_account_stock = '';
-	}
 	$default_account_buy = getDolGlobalString('ACCOUNTING_PRODUCT_BUY_ACCOUNT', 'NotDefined');
 	if (empty($default_account_buy) || $default_account_buy == '-1') {
 		$default_account_buy = 'NotDefined';
@@ -198,6 +205,16 @@ if ($result) {
 	if (empty($default_account_cogs) || $default_account_cogs == '-1') {
 		$default_account_cogs = 'NotDefined';
 	}
+	$default_account_cogs_intra = getDolGlobalString('ACCOUNTING_PRODUCT_COGS_INTRA_ACCOUNT');
+	if ($default_account_cogs_intra == '-1') {
+		$default_account_cogs_intra = '';
+	}
+	$default_account_cogs_export = getDolGlobalString('ACCOUNTING_PRODUCT_COGS_EXPORT_ACCOUNT');
+	if ($default_account_cogs_export == '-1') {
+		$default_account_cogs_export = '';
+	}
+	$isSellerInEEC = isInEEC($mysoc);
+	$country_code_in_EEC = getCountriesInEEC();
 
 	$i = 0;
 	while ($i < $num) {
@@ -206,28 +223,48 @@ if ($result) {
 		$mid = (int) $obj->mid;
 		$qty = (float) $obj->qty;
 
-		// Resolve Inventory / Stock Asset account
-		if (!empty($obj->accountancy_code_stock)) {
-			$compta_stock = $obj->accountancy_code_stock;
-		} elseif (!empty($default_account_stock)) {
-			$compta_stock = $default_account_stock;
-		} elseif (!empty($obj->accountancy_code_buy)) {
+		// Resolve Inventory / Purchase account
+		if (!empty($obj->accountancy_code_buy) && $obj->accountancy_code_buy != '-1') {
 			$compta_stock = $obj->accountancy_code_buy;
 		} else {
 			$compta_stock = $default_account_buy;
 		}
 
-		// Resolve COGS / Stock variation account
-		$compta_cogs = !empty($obj->accountancy_code_cogs) ? $obj->accountancy_code_cogs : '';
-		if (empty($compta_cogs) || $compta_cogs == '-1') {
-			$compta_cogs = $default_account_cogs;
+		// Resolve COGS / Stock variation account based on destination (Domestic / Intra-EEC / Export)
+		$product_cogs = (!empty($obj->accountancy_code_cogs) && $obj->accountancy_code_cogs != '-1') ? $obj->accountancy_code_cogs : '';
+		$product_cogs_intra = (!empty($obj->accountancy_code_cogs_intra) && $obj->accountancy_code_cogs_intra != '-1') ? $obj->accountancy_code_cogs_intra : '';
+		$product_cogs_export = (!empty($obj->accountancy_code_cogs_export) && $obj->accountancy_code_cogs_export != '-1') ? $obj->accountancy_code_cogs_export : '';
+
+		$isForeign = (!empty($obj->thirdparty_country_code) && !empty($mysoc->country_code) && $obj->thirdparty_country_code != $mysoc->country_code);
+		if ($isForeign && $isSellerInEEC && in_array($obj->thirdparty_country_code, $country_code_in_EEC)) {
+			if (!empty($product_cogs_intra)) {
+				$compta_cogs = $product_cogs_intra;
+			} elseif (!empty($default_account_cogs_intra)) {
+				$compta_cogs = $default_account_cogs_intra;
+			} elseif (!empty($product_cogs)) {
+				$compta_cogs = $product_cogs;
+			} else {
+				$compta_cogs = $default_account_cogs;
+			}
+		} elseif ($isForeign) {
+			if (!empty($product_cogs_export)) {
+				$compta_cogs = $product_cogs_export;
+			} elseif (!empty($default_account_cogs_export)) {
+				$compta_cogs = $default_account_cogs_export;
+			} elseif (!empty($product_cogs)) {
+				$compta_cogs = $product_cogs;
+			} else {
+				$compta_cogs = $default_account_cogs;
+			}
+		} else {
+			$compta_cogs = !empty($product_cogs) ? $product_cogs : $default_account_cogs;
 		}
 
 		// Determine unit cost for valuation:
 		// On stock exit (sales, shipments, adjustments out): valuation MUST be at COST (PMP / WAC or cost price), NEVER at selling price!
-		// On stock increase (reception, purchase): movement price is the purchase cost.
+		// On stock increase (returns, adjustments in): movement price is the cost.
 		$product_pmp = (float) (!empty($obj->ppe_pmp) ? $obj->ppe_pmp : $obj->pmp);
-		$product_cost_price = (float) (!empty($obj->ppe_cost_price) ? $obj->ppe_cost_price : $obj->cost_price);
+		$product_cost_price = (float) $obj->cost_price;	// There is no cost price per entity (no such column in llx_product_perentity)
 
 		$unit_cost = 0.0;
 		if ($qty < 0) {

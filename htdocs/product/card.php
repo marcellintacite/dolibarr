@@ -134,8 +134,9 @@ $accountancy_code_sell_export = GETPOST('accountancy_code_sell_export', 'alpha')
 $accountancy_code_buy = GETPOST('accountancy_code_buy', 'alpha');
 $accountancy_code_buy_intra = GETPOST('accountancy_code_buy_intra', 'alpha');
 $accountancy_code_buy_export = GETPOST('accountancy_code_buy_export', 'alpha');
-$accountancy_code_stock = GETPOST('accountancy_code_stock', 'alpha');
 $accountancy_code_cogs = GETPOST('accountancy_code_cogs', 'alpha');
+$accountancy_code_cogs_intra = GETPOST('accountancy_code_cogs_intra', 'alpha');
+$accountancy_code_cogs_export = GETPOST('accountancy_code_cogs_export', 'alpha');
 
 $checkmandatory = GETPOST('accountancy_code_buy_export', 'alpha');
 
@@ -541,8 +542,9 @@ if (empty($reshook)) {
 			$accountancy_code_buy = GETPOST('accountancy_code_buy', 'alpha');
 			$accountancy_code_buy_intra = GETPOST('accountancy_code_buy_intra', 'alpha');
 			$accountancy_code_buy_export = GETPOST('accountancy_code_buy_export', 'alpha');
-			$accountancy_code_stock = GETPOST('accountancy_code_stock', 'alpha');
 			$accountancy_code_cogs = GETPOST('accountancy_code_cogs', 'alpha');
+			$accountancy_code_cogs_intra = GETPOST('accountancy_code_cogs_intra', 'alpha');
+			$accountancy_code_cogs_export = GETPOST('accountancy_code_cogs_export', 'alpha');
 
 			if (empty($accountancy_code_sell) || $accountancy_code_sell == '-1') {
 				$object->accountancy_code_sell = '';
@@ -574,15 +576,20 @@ if (empty($reshook)) {
 			} else {
 				$object->accountancy_code_buy_export = $accountancy_code_buy_export;
 			}
-			if (empty($accountancy_code_stock) || $accountancy_code_stock == '-1') {
-				$object->accountancy_code_stock = '';
-			} else {
-				$object->accountancy_code_stock = $accountancy_code_stock;
-			}
 			if (empty($accountancy_code_cogs) || $accountancy_code_cogs == '-1') {
 				$object->accountancy_code_cogs = '';
 			} else {
 				$object->accountancy_code_cogs = $accountancy_code_cogs;
+			}
+			if (empty($accountancy_code_cogs_intra) || $accountancy_code_cogs_intra == '-1') {
+				$object->accountancy_code_cogs_intra = '';
+			} else {
+				$object->accountancy_code_cogs_intra = $accountancy_code_cogs_intra;
+			}
+			if (empty($accountancy_code_cogs_export) || $accountancy_code_cogs_export == '-1') {
+				$object->accountancy_code_cogs_export = '';
+			} else {
+				$object->accountancy_code_cogs_export = $accountancy_code_cogs_export;
 			}
 
 			// MultiPrix
@@ -771,8 +778,9 @@ if (empty($reshook)) {
 				$accountancy_code_buy = GETPOST('accountancy_code_buy', 'alpha');
 				$accountancy_code_buy_intra = GETPOST('accountancy_code_buy_intra', 'alpha');
 				$accountancy_code_buy_export = GETPOST('accountancy_code_buy_export', 'alpha');
-				$accountancy_code_stock = GETPOST('accountancy_code_stock', 'alpha');
 				$accountancy_code_cogs = GETPOST('accountancy_code_cogs', 'alpha');
+				$accountancy_code_cogs_intra = GETPOST('accountancy_code_cogs_intra', 'alpha');
+				$accountancy_code_cogs_export = GETPOST('accountancy_code_cogs_export', 'alpha');
 				$checkmandatory = GETPOST('mandatoryperiod', 'alpha');
 				if (empty($accountancy_code_sell) || $accountancy_code_sell == '-1') {
 					$object->accountancy_code_sell = '';
@@ -804,15 +812,20 @@ if (empty($reshook)) {
 				} else {
 					$object->accountancy_code_buy_export = $accountancy_code_buy_export;
 				}
-				if (empty($accountancy_code_stock) || $accountancy_code_stock == '-1') {
-					$object->accountancy_code_stock = '';
-				} else {
-					$object->accountancy_code_stock = $accountancy_code_stock;
-				}
 				if (empty($accountancy_code_cogs) || $accountancy_code_cogs == '-1') {
 					$object->accountancy_code_cogs = '';
 				} else {
 					$object->accountancy_code_cogs = $accountancy_code_cogs;
+				}
+				if (empty($accountancy_code_cogs_intra) || $accountancy_code_cogs_intra == '-1') {
+					$object->accountancy_code_cogs_intra = '';
+				} else {
+					$object->accountancy_code_cogs_intra = $accountancy_code_cogs_intra;
+				}
+				if (empty($accountancy_code_cogs_export) || $accountancy_code_cogs_export == '-1') {
+					$object->accountancy_code_cogs_export = '';
+				} else {
+					$object->accountancy_code_cogs_export = $accountancy_code_cogs_export;
 				}
 				if ($object->isService()) {
 					$object->mandatory_period =  (!empty($checkmandatory)) ? 1 : 0 ;
@@ -1810,10 +1823,12 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 			print '<table class="border centpercent">';
 
 			if (!getDolGlobalString('PRODUCT_DISABLE_ACCOUNTING')) {
+				$isPerpetualInventory = ($type == 0 && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none');
+				$acctLabelSuffix = $isPerpetualInventory ? 'Perpetual' : '';
 				if (isModEnabled('accounting') && is_object($formaccounting)) {
 					/** @var FormAccounting $formaccounting */
 					// Accountancy_code_sell
-					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode").'</td>';
+					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode".$acctLabelSuffix).'</td>';
 					print '<td>';
 					if ($type == 0) {
 						$accountancy_code_sell = (GETPOSTISSET('accountancy_code_sell') ? GETPOST('accountancy_code_sell', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_SOLD_ACCOUNT"));
@@ -1825,7 +1840,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 					// Accountancy_code_sell_intra
 					if ($mysoc->isInEEC()) {
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode".$acctLabelSuffix).'</td>';
 						print '<td>';
 						if ($type == 0) {
 							$accountancy_code_sell_intra = (GETPOSTISSET('accountancy_code_sell_intra') ? GETPOST('accountancy_code_sell_intra', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_SOLD_INTRA_ACCOUNT"));
@@ -1837,7 +1852,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					}
 
 					// Accountancy_code_sell_export
-					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode").'</td>';
+					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode".$acctLabelSuffix).'</td>';
 					print '<td>';
 					if ($type == 0) {
 						$accountancy_code_sell_export = (GETPOST('accountancy_code_sell_export') ? GETPOST('accountancy_code_sell_export', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_SOLD_EXPORT_ACCOUNT"));
@@ -1848,7 +1863,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					print '</td></tr>';
 
 					// Accountancy_code_buy
-					print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode").'</td>';
+					print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode".$acctLabelSuffix).'</td>';
 					print '<td>';
 					if ($type == 0) {
 						$accountancy_code_buy = (GETPOST('accountancy_code_buy', 'alpha') ? (GETPOST('accountancy_code_buy', 'alpha')) : getDolGlobalString("ACCOUNTING_PRODUCT_BUY_ACCOUNT"));
@@ -1860,7 +1875,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 					// Accountancy_code_buy_intra
 					if ($mysoc->isInEEC()) {
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode".$acctLabelSuffix).'</td>';
 						print '<td>';
 						if ($type == 0) {
 							$accountancy_code_buy_intra = (GETPOSTISSET('accountancy_code_buy_intra') ? GETPOST('accountancy_code_buy_intra', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_BUY_INTRA_ACCOUNT"));
@@ -1872,7 +1887,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					}
 
 					// Accountancy_code_buy_export
-					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode").'</td>';
+					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode".$acctLabelSuffix).'</td>';
 					print '<td>';
 					if ($type == 0) {
 						$accountancy_code_buy_export = (GETPOST('accountancy_code_buy_export') ? GETPOST('accountancy_code_buy_export', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_BUY_EXPORT_ACCOUNT"));
@@ -1882,19 +1897,28 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					print $formaccounting->select_account($accountancy_code_buy_export, 'accountancy_code_buy_export', 1, array(), 1, 1, 'minwidth150 maxwidth300', '1');
 					print '</td></tr>';
 
-					if ($type == 0 && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none') {
-						// Accountancy_code_stock
-						print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyStockCode"), $langs->trans("ProductAccountancyStockCodeTooltip")).'</td>';
-						print '<td>';
-						$accountancy_code_stock = (GETPOST('accountancy_code_stock') ? GETPOST('accountancy_code_stock', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_STOCK_ACCOUNT"));
-						print $formaccounting->select_account($accountancy_code_stock, 'accountancy_code_stock', 1, array(), 1, 1, 'minwidth150 maxwidth300', '1');
-						print '</td></tr>';
-
+					if ($isPerpetualInventory) {
 						// Accountancy_code_cogs
 						print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsCode"), $langs->trans("ProductAccountancyCogsCodeTooltip")).'</td>';
 						print '<td>';
 						$accountancy_code_cogs = (GETPOST('accountancy_code_cogs') ? GETPOST('accountancy_code_cogs', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_COGS_ACCOUNT"));
 						print $formaccounting->select_account($accountancy_code_cogs, 'accountancy_code_cogs', 1, array(), 1, 1, 'minwidth150 maxwidth300', '1');
+						print '</td></tr>';
+
+						// Accountancy_code_cogs_intra
+						if ($mysoc->isInEEC()) {
+							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyCogsIntraCode").'</td>';
+							print '<td>';
+							$accountancy_code_cogs_intra = (GETPOSTISSET('accountancy_code_cogs_intra') ? GETPOST('accountancy_code_cogs_intra', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_COGS_INTRA_ACCOUNT"));
+							print $formaccounting->select_account($accountancy_code_cogs_intra, 'accountancy_code_cogs_intra', 1, array(), 1, 1, 'minwidth150 maxwidth300', '1');
+							print '</td></tr>';
+						}
+
+						// Accountancy_code_cogs_export
+						print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsExportCode"), $langs->trans("ProductAccountancyCogsExportCodeTooltip")).'</td>';
+						print '<td>';
+						$accountancy_code_cogs_export = (GETPOST('accountancy_code_cogs_export') ? GETPOST('accountancy_code_cogs_export', 'alpha') : getDolGlobalString("ACCOUNTING_PRODUCT_COGS_EXPORT_ACCOUNT"));
+						print $formaccounting->select_account($accountancy_code_cogs_export, 'accountancy_code_cogs_export', 1, array(), 1, 1, 'minwidth150 maxwidth300', '1');
 						print '</td></tr>';
 					}
 				} else {// For external software
@@ -1916,56 +1940,66 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					if (!empty($accountancy_code_buy_export)) {
 						$object->accountancy_code_buy_export = $accountancy_code_buy_export;
 					}
-					if (!empty($accountancy_code_stock)) {
-						$object->accountancy_code_stock = $accountancy_code_stock;
-					}
 					if (!empty($accountancy_code_cogs)) {
 						$object->accountancy_code_cogs = $accountancy_code_cogs;
 					}
+					if (!empty($accountancy_code_cogs_intra)) {
+						$object->accountancy_code_cogs_intra = $accountancy_code_cogs_intra;
+					}
+					if (!empty($accountancy_code_cogs_export)) {
+						$object->accountancy_code_cogs_export = $accountancy_code_cogs_export;
+					}
 
 					// Accountancy_code_sell
-					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode").'</td>';
+					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode".$acctLabelSuffix).'</td>';
 					print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_sell" value="'.$object->accountancy_code_sell.'">';
 					print '</td></tr>';
 
 					// Accountancy_code_sell_intra
 					if ($mysoc->isInEEC()) {
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode".$acctLabelSuffix).'</td>';
 						print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_sell_intra" value="'.$object->accountancy_code_sell_intra.'">';
 						print '</td></tr>';
 					}
 
 					// Accountancy_code_sell_export
-					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode").'</td>';
+					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode".$acctLabelSuffix).'</td>';
 					print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_sell_export" value="'.$object->accountancy_code_sell_export.'">';
 					print '</td></tr>';
 
 					// Accountancy_code_buy
-					print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode").'</td>';
+					print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode".$acctLabelSuffix).'</td>';
 					print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_buy" value="'.$object->accountancy_code_buy.'">';
 					print '</td></tr>';
 
 					// Accountancy_code_buy_intra
 					if ($mysoc->isInEEC()) {
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode".$acctLabelSuffix).'</td>';
 						print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_buy_intra" value="'.$object->accountancy_code_buy_intra.'">';
 						print '</td></tr>';
 					}
 
 					// Accountancy_code_buy_export
-					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode").'</td>';
+					print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode".$acctLabelSuffix).'</td>';
 					print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_buy_export" value="'.dol_escape_htmltag((string) $object->accountancy_code_buy_export).'">';
 					print '</td></tr>';
 
-					if ($type == 0 && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none') {
-						// Accountancy_code_stock
-						print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyStockCode"), $langs->trans("ProductAccountancyStockCodeTooltip")).'</td>';
-						print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_stock" value="'.dol_escape_htmltag((string) $object->accountancy_code_stock).'">';
-						print '</td></tr>';
-
+					if ($isPerpetualInventory) {
 						// Accountancy_code_cogs
 						print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsCode"), $langs->trans("ProductAccountancyCogsCodeTooltip")).'</td>';
 						print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_cogs" value="'.dol_escape_htmltag((string) $object->accountancy_code_cogs).'">';
+						print '</td></tr>';
+
+						// Accountancy_code_cogs_intra
+						if ($mysoc->isInEEC()) {
+							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyCogsIntraCode").'</td>';
+							print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_cogs_intra" value="'.dol_escape_htmltag((string) $object->accountancy_code_cogs_intra).'">';
+							print '</td></tr>';
+						}
+
+						// Accountancy_code_cogs_export
+						print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsExportCode"), $langs->trans("ProductAccountancyCogsExportCodeTooltip")).'</td>';
+						print '<td class="maxwidthonsmartphone"><input class="minwidth150" name="accountancy_code_cogs_export" value="'.dol_escape_htmltag((string) $object->accountancy_code_cogs_export).'">';
 						print '</td></tr>';
 					}
 				}
@@ -2448,11 +2482,13 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 					print '<table class="border centpercent">';
 
+					$isPerpetualInventory = (!$object->isService() && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none');
+					$acctLabelSuffix = $isPerpetualInventory ? 'Perpetual' : '';
 					if (isModEnabled('accounting')) {
 						/** @var FormAccounting $formaccounting */
 
 						// Accountancy_code_sell
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode".$acctLabelSuffix).'</td>';
 						print '<td>';
 						print $formaccounting->select_account((GETPOSTISSET('accountancy_code_sell') ? GETPOST('accountancy_code_sell') : $object->accountancy_code_sell), 'accountancy_code_sell', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 						$nb = $formaccounting->nbaccounts;
@@ -2463,96 +2499,111 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 						// Accountancy_code_sell_intra
 						if ($mysoc->isInEEC()) {
-							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode").'</td>';
+							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode".$acctLabelSuffix).'</td>';
 							print '<td>';
 							print $formaccounting->select_account((GETPOSTISSET('accountancy_code_sell_intra') ? GETPOST('accountancy_code_sell_intra') : $object->accountancy_code_sell_intra), 'accountancy_code_sell_intra', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 							print '</td></tr>';
 						}
 
 						// Accountancy_code_sell_export
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode".$acctLabelSuffix).'</td>';
 						print '<td>';
 						print $formaccounting->select_account((GETPOSTISSET('accountancy_code_sell_export') ? GETPOST('accountancy_code_sell_export') : $object->accountancy_code_sell_export), 'accountancy_code_sell_export', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 						print '</td></tr>';
 
 						// Accountancy_code_buy
-						print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode").'</td>';
+						print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode".$acctLabelSuffix).'</td>';
 						print '<td>';
 						print $formaccounting->select_account((GETPOSTISSET('accountancy_code_buy') ? GETPOST('accountancy_code_buy') : $object->accountancy_code_buy), 'accountancy_code_buy', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 						print '</td></tr>';
 
 						// Accountancy_code_buy_intra
 						if ($mysoc->isInEEC()) {
-							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode").'</td>';
+							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode".$acctLabelSuffix).'</td>';
 							print '<td>';
 							print $formaccounting->select_account((GETPOSTISSET('accountancy_code_buy_intra') ? GETPOST('accountancy_code_buy_intra') : $object->accountancy_code_buy_intra), 'accountancy_code_buy_intra', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 							print '</td></tr>';
 						}
 
 						// Accountancy_code_buy_export
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode".$acctLabelSuffix).'</td>';
 						print '<td>';
 						print $formaccounting->select_account((GETPOSTISSET('accountancy_code_buy_export') ? GETPOST('accountancy_code_buy_export') : $object->accountancy_code_buy_export), 'accountancy_code_buy_export', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 						print '</td></tr>';
 
-						if (!$object->isService() && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none') {
-							// Accountancy_code_stock
-							print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyStockCode"), $langs->trans("ProductAccountancyStockCodeTooltip")).'</td>';
-							print '<td>';
-							print $formaccounting->select_account((GETPOSTISSET('accountancy_code_stock') ? GETPOST('accountancy_code_stock', 'alpha') : (string) $object->accountancy_code_stock), 'accountancy_code_stock', 1, array(), 1, 1, 'minwidth150 maxwidth300');
-							print '</td></tr>';
-
+						if ($isPerpetualInventory) {
 							// Accountancy_code_cogs
 							print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsCode"), $langs->trans("ProductAccountancyCogsCodeTooltip")).'</td>';
 							print '<td>';
 							print $formaccounting->select_account((GETPOSTISSET('accountancy_code_cogs') ? GETPOST('accountancy_code_cogs', 'alpha') : (string) $object->accountancy_code_cogs), 'accountancy_code_cogs', 1, array(), 1, 1, 'minwidth150 maxwidth300');
 							print '</td></tr>';
+
+							// Accountancy_code_cogs_intra
+							if ($mysoc->isInEEC()) {
+								print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyCogsIntraCode").'</td>';
+								print '<td>';
+								print $formaccounting->select_account((GETPOSTISSET('accountancy_code_cogs_intra') ? GETPOST('accountancy_code_cogs_intra', 'alpha') : (string) $object->accountancy_code_cogs_intra), 'accountancy_code_cogs_intra', 1, array(), 1, 1, 'minwidth150 maxwidth300');
+								print '</td></tr>';
+							}
+
+							// Accountancy_code_cogs_export
+							print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsExportCode"), $langs->trans("ProductAccountancyCogsExportCodeTooltip")).'</td>';
+							print '<td>';
+							print $formaccounting->select_account((GETPOSTISSET('accountancy_code_cogs_export') ? GETPOST('accountancy_code_cogs_export', 'alpha') : (string) $object->accountancy_code_cogs_export), 'accountancy_code_cogs_export', 1, array(), 1, 1, 'minwidth150 maxwidth300');
+							print '</td></tr>';
 						}
 					} else {
 						// For external software
 						// Accountancy_code_sell
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellCode".$acctLabelSuffix).'</td>';
 						print '<td><input name="accountancy_code_sell" class="maxwidth200" value="'.(GETPOSTISSET('accountancy_code_sell') ? GETPOST('accountancy_code_sell') : $object->accountancy_code_sell).'">';
 						print '</td></tr>';
 
 						// Accountancy_code_sell_intra
 						if ($mysoc->isInEEC()) {
-							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode").'</td>';
+							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellIntraCode".$acctLabelSuffix).'</td>';
 							print '<td><input name="accountancy_code_sell_intra" class="maxwidth200" value="'.(GETPOSTISSET('accountancy_code_sell_intra') ? GETPOST('accountancy_code_sell_intra') : $object->accountancy_code_sell_intra).'">';
 							print '</td></tr>';
 						}
 
 						// Accountancy_code_sell_export
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancySellExportCode".$acctLabelSuffix).'</td>';
 						print '<td><input name="accountancy_code_sell_export" class="maxwidth200" value="'.(GETPOSTISSET('accountancy_code_sell_export') ? GETPOST('accountancy_code_sell_export') : $object->accountancy_code_sell_export).'">';
 						print '</td></tr>';
 
 						// Accountancy_code_buy
-						print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode").'</td>';
+						print '<tr><td>'.$langs->trans("ProductAccountancyBuyCode".$acctLabelSuffix).'</td>';
 						print '<td><input name="accountancy_code_buy" class="maxwidth200" value="'.(GETPOSTISSET('accountancy_code_buy') ? GETPOST('accountancy_code_buy') : $object->accountancy_code_buy).'">';
 						print '</td></tr>';
 
 						// Accountancy_code_buy_intra
 						if ($mysoc->isInEEC()) {
-							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode").'</td>';
+							print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyIntraCode".$acctLabelSuffix).'</td>';
 							print '<td><input name="accountancy_code_buy_intra" class="maxwidth200" value="'.(GETPOSTISSET('accountancy_code_buy_intra') ? GETPOST('accountancy_code_buy_intra') : $object->accountancy_code_buy_intra).'">';
 							print '</td></tr>';
 						}
 
 						// Accountancy_code_buy_export
-						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode").'</td>';
+						print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyBuyExportCode".$acctLabelSuffix).'</td>';
 						print '<td><input name="accountancy_code_buy_export" class="maxwidth200" value="'.(GETPOSTISSET('accountancy_code_buy_export') ? GETPOST('accountancy_code_buy_export') : $object->accountancy_code_buy_export).'">';
 						print '</td></tr>';
 
-						if (!$object->isService() && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none') {
-							// Accountancy_code_stock
-							print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyStockCode"), $langs->trans("ProductAccountancyStockCodeTooltip")).'</td>';
-							print '<td><input name="accountancy_code_stock" class="maxwidth200" value="'.dol_escape_htmltag((string) (GETPOSTISSET('accountancy_code_stock') ? GETPOST('accountancy_code_stock', 'alpha') : $object->accountancy_code_stock)).'">';
-							print '</td></tr>';
-
+						if ($isPerpetualInventory) {
 							// Accountancy_code_cogs
 							print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsCode"), $langs->trans("ProductAccountancyCogsCodeTooltip")).'</td>';
 							print '<td><input name="accountancy_code_cogs" class="maxwidth200" value="'.dol_escape_htmltag((string) (GETPOSTISSET('accountancy_code_cogs') ? GETPOST('accountancy_code_cogs', 'alpha') : $object->accountancy_code_cogs)).'">';
+							print '</td></tr>';
+
+							// Accountancy_code_cogs_intra
+							if ($mysoc->isInEEC()) {
+								print '<tr><td class="titlefieldcreate">'.$langs->trans("ProductAccountancyCogsIntraCode").'</td>';
+								print '<td><input name="accountancy_code_cogs_intra" class="maxwidth200" value="'.dol_escape_htmltag((string) (GETPOSTISSET('accountancy_code_cogs_intra') ? GETPOST('accountancy_code_cogs_intra', 'alpha') : $object->accountancy_code_cogs_intra)).'">';
+								print '</td></tr>';
+							}
+
+							// Accountancy_code_cogs_export
+							print '<tr><td class="titlefieldcreate">'.$form->textwithpicto($langs->trans("ProductAccountancyCogsExportCode"), $langs->trans("ProductAccountancyCogsExportCodeTooltip")).'</td>';
+							print '<td><input name="accountancy_code_cogs_export" class="maxwidth200" value="'.dol_escape_htmltag((string) (GETPOSTISSET('accountancy_code_cogs_export') ? GETPOST('accountancy_code_cogs_export', 'alpha') : $object->accountancy_code_cogs_export)).'">';
 							print '</td></tr>';
 						}
 					}
@@ -2740,8 +2791,9 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					$nbOfAccountingCodes += (isModEnabled('accounting') && !empty($object->accountancy_code_buy_intra)) ? 1 : 0;
 					$nbOfAccountingCodes += (isModEnabled('accounting') && !empty($object->accountancy_code_buy_export)) ? 1 : 0;
 					if (!$object->isService() && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none') {
-						$nbOfAccountingCodes += (isModEnabled('accounting') && !empty($object->accountancy_code_stock)) ? 1 : 0;
 						$nbOfAccountingCodes += (isModEnabled('accounting') && !empty($object->accountancy_code_cogs)) ? 1 : 0;
+						$nbOfAccountingCodes += (isModEnabled('accounting') && !empty($object->accountancy_code_cogs_intra)) ? 1 : 0;
+						$nbOfAccountingCodes += (isModEnabled('accounting') && !empty($object->accountancy_code_cogs_export)) ? 1 : 0;
 					}
 					print '<span class="badge badge-secondary'.($collapse ? '' : ' hidden').'">'.$nbOfAccountingCodes.'</span>';
 					print '</td>';
@@ -2768,9 +2820,12 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 						});
 						</script>';
 
+					$isPerpetualInventory = (!$object->isService() && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none');
+					$acctLabelSuffix = $isPerpetualInventory ? 'Perpetual' : '';
+
 					// Accountancy sell code
 					print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-					print $langs->trans("ProductAccountancySellCode");
+					print $langs->trans("ProductAccountancySellCode".$acctLabelSuffix);
 					print '</td><td>';
 					if (isModEnabled('accounting')) {
 						if (!empty($object->accountancy_code_sell)) {
@@ -2787,7 +2842,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					// Accountancy sell code intra-community
 					if ($mysoc->isInEEC()) {
 						print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-						print $langs->trans("ProductAccountancySellIntraCode");
+						print $langs->trans("ProductAccountancySellIntraCode".$acctLabelSuffix);
 						print '</td><td>';
 						if (isModEnabled('accounting')) {
 							if (!empty($object->accountancy_code_sell_intra)) {
@@ -2804,7 +2859,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 					// Accountancy sell code export
 					print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-					print $langs->trans("ProductAccountancySellExportCode");
+					print $langs->trans("ProductAccountancySellExportCode".$acctLabelSuffix);
 					print '</td><td>';
 					if (isModEnabled('accounting')) {
 						if (!empty($object->accountancy_code_sell_export)) {
@@ -2820,7 +2875,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 					// Accountancy buy code
 					print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-					print $langs->trans("ProductAccountancyBuyCode");
+					print $langs->trans("ProductAccountancyBuyCode".$acctLabelSuffix);
 					print '</td><td>';
 					if (isModEnabled('accounting')) {
 						if (!empty($object->accountancy_code_buy)) {
@@ -2837,7 +2892,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					// Accountancy buy code intra-community
 					if ($mysoc->isInEEC()) {
 						print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-						print $langs->trans("ProductAccountancyBuyIntraCode");
+						print $langs->trans("ProductAccountancyBuyIntraCode".$acctLabelSuffix);
 						print '</td><td>';
 						if (isModEnabled('accounting')) {
 							if (!empty($object->accountancy_code_buy_intra)) {
@@ -2854,7 +2909,7 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 
 					// Accountancy buy code export
 					print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-					print $langs->trans("ProductAccountancyBuyExportCode");
+					print $langs->trans("ProductAccountancyBuyExportCode".$acctLabelSuffix);
 					print '</td><td>';
 					if (isModEnabled('accounting')) {
 						if (!empty($object->accountancy_code_buy_export)) {
@@ -2868,36 +2923,54 @@ if (is_object($objcanvas) && $objcanvas->displayCanvasExists($canvasdisplayactio
 					}
 					print '</td></tr>';
 
-					if (!$object->isService() && isModEnabled('stock') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') && getDolGlobalString('ACCOUNTING_INVENTORY_MODE') != 'none') {
-						// Accountancy inventory / stock asset code
-						print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
-						print $form->textwithpicto($langs->trans("ProductAccountancyStockCode"), $langs->trans("ProductAccountancyStockCodeTooltip"));
-						print '</td><td>';
-						if (isModEnabled('accounting')) {
-							if (!empty($object->accountancy_code_stock)) {
-								$accountingaccount7 = new AccountingAccount($db);
-								$accountingaccount7->fetch(0, $object->accountancy_code_stock, 1);
-
-								print $accountingaccount7->getNomUrl(0, 1, 1, '', 1);
-							}
-						} else {
-							print dolPrintHTML($object->accountancy_code_stock);
-						}
-						print '</td></tr>';
-
-						// Accountancy COGS / stock variation code
+					if ($isPerpetualInventory) {
+						// Accountancy COGS code
 						print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
 						print $form->textwithpicto($langs->trans("ProductAccountancyCogsCode"), $langs->trans("ProductAccountancyCogsCodeTooltip"));
 						print '</td><td>';
 						if (isModEnabled('accounting')) {
 							if (!empty($object->accountancy_code_cogs)) {
-								$accountingaccount8 = new AccountingAccount($db);
-								$accountingaccount8->fetch(0, $object->accountancy_code_cogs, 1);
+								$accountingaccount7 = new AccountingAccount($db);
+								$accountingaccount7->fetch(0, $object->accountancy_code_cogs, 1);
 
-								print $accountingaccount8->getNomUrl(0, 1, 1, '', 1);
+								print $accountingaccount7->getNomUrl(0, 1, 1, '', 1);
 							}
 						} else {
 							print dolPrintHTML($object->accountancy_code_cogs);
+						}
+						print '</td></tr>';
+
+						// Accountancy COGS code intra-community
+						if ($mysoc->isInEEC()) {
+							print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
+							print $langs->trans("ProductAccountancyCogsIntraCode");
+							print '</td><td>';
+							if (isModEnabled('accounting')) {
+								if (!empty($object->accountancy_code_cogs_intra)) {
+									$accountingaccount8 = new AccountingAccount($db);
+									$accountingaccount8->fetch(0, $object->accountancy_code_cogs_intra, 1);
+
+									print $accountingaccount8->getNomUrl(0, 1, 1, '', 1);
+								}
+							} else {
+								print dolPrintHTML($object->accountancy_code_cogs_intra);
+							}
+							print '</td></tr>';
+						}
+
+						// Accountancy COGS code export
+						print '<tr class="tr_collapseaccounting'.($collapse ? ' hidden' : '').'"><td class="nowrap">';
+						print $form->textwithpicto($langs->trans("ProductAccountancyCogsExportCode"), $langs->trans("ProductAccountancyCogsExportCodeTooltip"));
+						print '</td><td>';
+						if (isModEnabled('accounting')) {
+							if (!empty($object->accountancy_code_cogs_export)) {
+								$accountingaccount9 = new AccountingAccount($db);
+								$accountingaccount9->fetch(0, $object->accountancy_code_cogs_export, 1);
+
+								print $accountingaccount9->getNomUrl(0, 1, 1, '', 1);
+							}
+						} else {
+							print dolPrintHTML($object->accountancy_code_cogs_export);
 						}
 						print '</td></tr>';
 					}
